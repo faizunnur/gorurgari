@@ -259,11 +259,14 @@
         state: started
         enabled: true
 
-    - name: Wait for app to be ready
+    # Wait for gunicorn on the remote host itself (127.0.0.1:8000 is local only)
+    - name: Wait for app to be ready on remote host
       ansible.builtin.wait_for:
         host: 127.0.0.1
         port: 8000
         timeout: 60
+      become: false
+      delegate_to: "{{ inventory_hostname }}"
 
   handlers:
     - name: Restart gorurgari
