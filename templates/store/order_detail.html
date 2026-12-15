@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.pk }} — GorurGari{% endblock %}
+{% block content %}
+<div class="orders-wrap">
+  <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+    <h2>Order #{{ order.pk }}</h2>
+    <span class="order-status status-{{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:2rem;">
+    <div style="background:var(--bg2);border-radius:6px;padding:1.2rem;">
+      <h4 style="margin-bottom:.8rem;color:var(--muted);">Shipping Details</h4>
+      <p><strong>{{ order.full_name }}</strong></p>
+      <p>{{ order.email }}</p>
+      <p>{{ order.phone }}</p>
+      <p>{{ order.address }}, {{ order.city }}</p>
+    </div>
+    <div style="background:var(--bg2);border-radius:6px;padding:1.2rem;">
+      <h4 style="margin-bottom:.8rem;color:var(--muted);">Order Info</h4>
+      <p>Placed: {{ order.created_at|date:"M d, Y H:i" }}</p>
+      <p>Updated: {{ order.updated_at|date:"M d, Y H:i" }}</p>
+      <p style="margin-top:.8rem;font-size:1.2rem;font-weight:700;">Total: <span style="color:var(--red)">${{ order.total_amount }}</span></p>
+    </div>
+  </div>
+  <h3 style="margin-bottom:1rem;">Items</h3>
+  <table class="cart-table">
+    <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>
+    <tbody>
+      {% for item in order.items.all %}
+      <tr>
+        <td><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></td>
+        <td>{{ item.quantity }}</td>
+        <td>${{ item.price }}</td>
+        <td>${{ item.subtotal }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div style="margin-top:1.5rem;">
+    <a href="{% url 'order_list' %}" class="btn-sm btn-view">← Back to Orders</a>
+  </div>
+</div>
+{% endblock %}

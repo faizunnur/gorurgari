@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}GorurGari — Your Premium E-Commerce Destination{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <h1>Welcome to <span>GorurGari</span></h1>
+  <p>Discover thousands of premium products at unbeatable prices. Shop the best deals today.</p>
+  <a href="{% url 'product_list' %}" class="btn-primary">Shop Now</a>
+  <a href="#featured" class="btn-secondary">Browse Featured</a>
+</section>
+
+{% if featured %}
+<div class="section" id="featured">
+  <div class="section-title">⭐ Featured Products</div>
+  <div class="product-row">
+    {% for product in featured %}
+    <div class="product-card">
+      <a href="{% url 'product_detail' product.slug %}">
+        {% if product.image %}
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+          <img src="https://placehold.co/360x200/1f1f1f/e50914?text={{ product.name|urlencode }}" alt="{{ product.name }}">
+        {% endif %}
+      </a>
+      <div class="product-card-body">
+        <div class="product-card-title">{{ product.name }}</div>
+        <div>
+          <span class="product-card-price">${{ product.price }}</span>
+          {% if product.old_price %}
+            <span class="product-card-old-price">${{ product.old_price }}</span>
+            <span class="badge-discount">-{{ product.discount_percent }}%</span>
+          {% endif %}
+        </div>
+        <div class="product-card-actions">
+          <form method="post" action="{% url 'cart_add' product.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button class="btn-sm btn-add" type="submit">+ Cart</button>
+          </form>
+          <a href="{% url 'product_detail' product.slug %}" class="btn-sm btn-view">View</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if new_arrivals %}
+<div class="section">
+  <div class="section-title">🆕 New Arrivals</div>
+  <div class="product-row">
+    {% for product in new_arrivals %}
+    <div class="product-card">
+      <a href="{% url 'product_detail' product.slug %}">
+        {% if product.image %}
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+          <img src="https://placehold.co/360x200/1f1f1f/e50914?text={{ product.name|urlencode }}" alt="{{ product.name }}">
+        {% endif %}
+      </a>
+      <div class="product-card-body">
+        <div class="product-card-title">{{ product.name }}</div>
+        <div>
+          <span class="product-card-price">${{ product.price }}</span>
+          {% if product.old_price %}
+            <span class="product-card-old-price">${{ product.old_price }}</span>
+          {% endif %}
+        </div>
+        <div class="product-card-actions">
+          <form method="post" action="{% url 'cart_add' product.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button class="btn-sm btn-add" type="submit">+ Cart</button>
+          </form>
+          <a href="{% url 'product_detail' product.slug %}" class="btn-sm btn-view">View</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% for row in category_rows %}
+<div class="section">
+  <div class="section-title">{{ row.category.name }}</div>
+  <div class="product-row">
+    {% for product in row.products %}
+    <div class="product-card">
+      <a href="{% url 'product_detail' product.slug %}">
+        {% if product.image %}
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+          <img src="https://placehold.co/360x200/1f1f1f/e50914?text={{ product.name|urlencode }}" alt="{{ product.name }}">
+        {% endif %}
+      </a>
+      <div class="product-card-body">
+        <div class="product-card-title">{{ product.name }}</div>
+        <div>
+          <span class="product-card-price">${{ product.price }}</span>
+          {% if product.old_price %}
+            <span class="product-card-old-price">${{ product.old_price }}</span>
+            <span class="badge-discount">-{{ product.discount_percent }}%</span>
+          {% endif %}
+        </div>
+        <div class="product-card-actions">
+          <form method="post" action="{% url 'cart_add' product.pk %}" style="display:inline">
+            {% csrf_token %}
+            <button class="btn-sm btn-add" type="submit">+ Cart</button>
+          </form>
+          <a href="{% url 'product_detail' product.slug %}" class="btn-sm btn-view">View</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+{% if not featured and not new_arrivals and not category_rows %}
+<div class="empty-state">
+  <h3>🛍️ Store is being stocked!</h3>
+  <p>Products will appear here once the admin adds them. Check back soon.</p>
+  <br>
+  <a href="/admin/" class="btn-primary">Go to Admin</a>
+</div>
+{% endif %}
+
+{% endblock %}

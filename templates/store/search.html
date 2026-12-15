@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Search "{{ query }}" — GorurGari{% endblock %}
+{% block content %}
+<div class="section">
+  <div class="section-title">
+    {% if query %}Search results for "{{ query }}" ({{ products|length }} found)
+    {% else %}Search Products{% endif %}
+  </div>
+  {% if products %}
+    <div class="product-row">
+      {% for product in products %}
+      <div class="product-card">
+        <a href="{% url 'product_detail' product.slug %}">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}">
+          {% else %}
+            <img src="https://placehold.co/360x200/1f1f1f/e50914?text={{ product.name|urlencode }}" alt="{{ product.name }}">
+          {% endif %}
+        </a>
+        <div class="product-card-body">
+          <div class="product-card-title">{{ product.name }}</div>
+          <div style="font-size:.78rem;color:var(--muted);">{{ product.category.name }}</div>
+          <div><span class="product-card-price">${{ product.price }}</span></div>
+          <div class="product-card-actions">
+            <form method="post" action="{% url 'cart_add' product.pk %}" style="display:inline">
+              {% csrf_token %}
+              <button class="btn-sm btn-add" type="submit">+ Cart</button>
+            </form>
+            <a href="{% url 'product_detail' product.slug %}" class="btn-sm btn-view">View</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% elif query %}
+    <div class="empty-state">
+      <h3>No results for "{{ query }}"</h3>
+      <p>Try different keywords or <a href="{% url 'product_list' %}" style="color:var(--red)">browse all products</a>.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

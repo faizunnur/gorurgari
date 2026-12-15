@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}GorurGari{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #141414;
+      --bg2: #1f1f1f;
+      --bg3: #2a2a2a;
+      --red: #e50914;
+      --red2: #b20710;
+      --text: #e5e5e5;
+      --muted: #999;
+      --white: #fff;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Helvetica Neue', Arial, sans-serif; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* NAVBAR */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: linear-gradient(to bottom, rgba(0,0,0,.85) 0%, transparent 100%);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .8rem 4%;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .navbar-brand { font-size: 1.8rem; font-weight: 900; color: var(--red); letter-spacing: -1px; }
+    .navbar-links { display: flex; align-items: center; gap: 1.4rem; font-size: .92rem; }
+    .navbar-links a:hover { color: var(--white); }
+    .navbar-links .btn-red { background: var(--red); color: #fff; padding: .38rem .9rem; border-radius: 4px; font-weight: 600; }
+    .navbar-links .btn-red:hover { background: var(--red2); }
+    .cart-badge { position: relative; }
+    .cart-badge span {
+      position: absolute; top: -8px; right: -10px;
+      background: var(--red); color: #fff; border-radius: 50%;
+      font-size: .65rem; width: 17px; height: 17px;
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    .search-form { display: flex; gap: .4rem; }
+    .search-form input {
+      background: var(--bg3); border: 1px solid #444; color: var(--text);
+      padding: .35rem .7rem; border-radius: 4px; font-size: .88rem; width: 180px;
+    }
+    .search-form button { background: var(--red); border: none; color: #fff; padding: .35rem .7rem; border-radius: 4px; cursor: pointer; }
+
+    /* MESSAGES */
+    .messages { padding: .5rem 4%; }
+    .message { padding: .6rem 1rem; border-radius: 4px; margin-bottom: .4rem; font-size: .9rem; }
+    .message.success { background: #1a3a1a; border-left: 3px solid #4caf50; }
+    .message.error   { background: #3a1a1a; border-left: 3px solid var(--red); }
+    .message.warning { background: #3a2f1a; border-left: 3px solid #ff9800; }
+    .message.info    { background: #1a2a3a; border-left: 3px solid #2196f3; }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a0000 60%, #2a0000 100%);
+      padding: 5rem 4% 4rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: 3rem; font-weight: 900; color: var(--white); margin-bottom: 1rem; }
+    .hero h1 span { color: var(--red); }
+    .hero p { font-size: 1.15rem; color: var(--muted); max-width: 500px; margin: 0 auto 2rem; }
+    .btn-primary { background: var(--red); color: #fff; padding: .75rem 2rem; border-radius: 4px; font-size: 1rem; font-weight: 700; display: inline-block; transition: background .2s; }
+    .btn-primary:hover { background: var(--red2); color: #fff; }
+    .btn-secondary { background: rgba(255,255,255,.15); color: #fff; padding: .75rem 2rem; border-radius: 4px; font-size: 1rem; font-weight: 700; display: inline-block; margin-left: .8rem; transition: background .2s; }
+    .btn-secondary:hover { background: rgba(255,255,255,.25); }
+
+    /* ROW / CAROUSEL */
+    .section { padding: 2rem 4%; }
+    .section-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; color: var(--white); }
+    .product-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+    .product-card {
+      background: var(--bg2); border-radius: 6px; overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+      cursor: pointer;
+    }
+    .product-card:hover { transform: scale(1.04); box-shadow: 0 8px 24px rgba(0,0,0,.7); z-index: 2; }
+    .product-card img { width: 100%; height: 200px; object-fit: cover; background: var(--bg3); }
+    .product-card-body { padding: .7rem; }
+    .product-card-title { font-size: .88rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product-card-price { font-size: .95rem; color: var(--red); font-weight: 700; margin-top: .3rem; }
+    .product-card-old-price { font-size: .78rem; color: var(--muted); text-decoration: line-through; margin-left: .4rem; }
+    .badge-discount { background: var(--red); color: #fff; font-size: .68rem; padding: .15rem .4rem; border-radius: 3px; margin-left: .4rem; }
+    .product-card-actions { display: flex; gap: .4rem; margin-top: .6rem; }
+    .btn-sm { font-size: .78rem; padding: .3rem .7rem; border-radius: 3px; border: none; cursor: pointer; font-weight: 600; transition: background .15s; }
+    .btn-add { background: var(--red); color: #fff; }
+    .btn-add:hover { background: var(--red2); }
+    .btn-view { background: var(--bg3); color: var(--text); }
+    .btn-view:hover { background: #3a3a3a; }
+
+    /* DETAIL */
+    .detail-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; padding: 3rem 4%; }
+    .detail-img { border-radius: 8px; overflow: hidden; background: var(--bg2); }
+    .detail-img img { width: 100%; max-height: 480px; object-fit: cover; }
+    .detail-info h1 { font-size: 2rem; font-weight: 800; margin-bottom: 1rem; }
+    .detail-price { font-size: 1.8rem; color: var(--red); font-weight: 700; }
+    .detail-old-price { font-size: 1.1rem; color: var(--muted); text-decoration: line-through; margin-left: .5rem; }
+    .detail-desc { color: var(--muted); line-height: 1.7; margin: 1.2rem 0; }
+    .detail-stock { font-size: .9rem; margin-bottom: 1.2rem; }
+    .in-stock { color: #4caf50; } .out-stock { color: var(--red); }
+
+    /* CART */
+    .cart-wrap { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .cart-wrap h2 { font-size: 1.6rem; margin-bottom: 1.5rem; }
+    .cart-table { width: 100%; border-collapse: collapse; }
+    .cart-table th, .cart-table td { padding: .9rem 1rem; border-bottom: 1px solid var(--bg3); }
+    .cart-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: .85rem; text-transform: uppercase; }
+    .cart-table td img { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; }
+    .qty-input { background: var(--bg3); border: 1px solid #444; color: var(--text); width: 56px; text-align: center; padding: .3rem; border-radius: 3px; }
+    .cart-summary { display: flex; justify-content: flex-end; padding: 1.5rem 0; gap: 1rem; align-items: center; }
+    .cart-total { font-size: 1.3rem; font-weight: 700; }
+    .cart-total span { color: var(--red); }
+
+    /* CHECKOUT / FORMS */
+    .form-wrap { max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+    .form-wrap h2 { font-size: 1.6rem; margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: .88rem; color: var(--muted); margin-bottom: .35rem; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; background: var(--bg2); border: 1px solid #3a3a3a;
+      color: var(--text); padding: .6rem .9rem; border-radius: 4px; font-size: .95rem;
+    }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--red); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-hint { font-size: .78rem; color: var(--muted); margin-top: .25rem; }
+    .error-list { background: #3a1a1a; border-radius: 4px; padding: .6rem 1rem; margin-bottom: 1rem; font-size: .88rem; color: #f88; }
+
+    /* ORDERS */
+    .orders-wrap { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .order-card { background: var(--bg2); border-radius: 6px; padding: 1.2rem; margin-bottom: 1rem; }
+    .order-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+    .order-status { padding: .2rem .7rem; border-radius: 20px; font-size: .78rem; font-weight: 700; text-transform: uppercase; }
+    .status-pending    { background: #3a2f1a; color: #ff9800; }
+    .status-processing { background: #1a2a3a; color: #2196f3; }
+    .status-shipped    { background: #1a1a3a; color: #9c27b0; }
+    .status-delivered  { background: #1a3a1a; color: #4caf50; }
+    .status-cancelled  { background: #3a1a1a; color: var(--red); }
+
+    /* AUTH */
+    .auth-wrap { max-width: 420px; margin: 4rem auto; padding: 2rem; background: var(--bg2); border-radius: 8px; }
+    .auth-wrap h2 { font-size: 1.5rem; margin-bottom: 1.5rem; text-align: center; }
+    .auth-links { text-align: center; margin-top: 1rem; font-size: .88rem; color: var(--muted); }
+    .auth-links a { color: var(--red); }
+
+    /* FOOTER */
+    footer { background: var(--bg2); padding: 2rem 4%; margin-top: 4rem; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--bg3); }
+    footer strong { color: var(--red); }
+
+    /* UTILS */
+    .empty-state { text-align: center; padding: 4rem 1rem; color: var(--muted); }
+    .empty-state h3 { font-size: 1.3rem; margin-bottom: .8rem; }
+    .breadcrumb { padding: 1rem 4%; font-size: .85rem; color: var(--muted); }
+    .breadcrumb a { color: var(--red); }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 2rem; }
+      .detail-wrap { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .navbar-links { gap: .8rem; font-size: .82rem; }
+      .search-form input { width: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{% url 'home' %}" class="navbar-brand">🛒 GorurGari</a>
+  <div class="navbar-links">
+    <form class="search-form" action="{% url 'search' %}" method="get">
+      <input type="text" name="q" placeholder="Search products…" value="{{ request.GET.q }}">
+      <button type="submit">🔍</button>
+    </form>
+    <a href="{% url 'product_list' %}">Shop</a>
+    <a href="{% url 'cart_detail' %}" class="cart-badge">
+      🛒 Cart
+      {% if cart_count %}<span>{{ cart_count }}</span>{% endif %}
+    </a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'order_list' %}">Orders</a>
+      <a href="{% url 'logout' %}">Logout</a>
+    {% else %}
+      <a href="{% url 'login' %}">Login</a>
+      <a href="{% url 'register' %}" class="btn-red">Sign Up</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% if messages %}
+<div class="messages">
+  {% for message in messages %}
+    <div class="message {{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<footer>
+  <div><strong>GorurGari</strong> &mdash; Your Premium E-Commerce Destination</div>
+  <div>© 2024 GorurGari. All rights reserved.</div>
+</footer>
+
+</body>
+</html>

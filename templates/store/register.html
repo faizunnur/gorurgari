@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Sign Up — GorurGari{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <h2>🛒 Create Account</h2>
+  {% if form.errors %}
+    <div class="error-list">
+      {% for field in form %}
+        {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
+      {% endfor %}
+      {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="form-group">
+      <label>{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-hint">{{ field.help_text }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <button class="btn-primary" type="submit" style="width:100%;">Create Account</button>
+  </form>
+  <div class="auth-links">
+    Already have an account? <a href="{% url 'login' %}">Login</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+# opsagent:meta cloud=aws region=us-east-1 target=ec2
+
+user: User (Browser) { opsagent-type: generic.user; shape: person }
+vpc: AWS VPC (us-east-1) {
+  ec2: EC2 t3.small (Ubuntu 22.04) { opsagent-type: aws.ec2; shape: rectangle }
+  nginx: Nginx Reverse Proxy { icon: simple:nginx; opsagent-type: aws.ec2 }
+  app: GorurGari Django App { opsagent-type: generic.app; shape: rectangle }
+  db: PostgreSQL (local) { opsagent-type: generic.db; shape: cylinder }
+}
+github: GitHub Actions CI/CD { icon: simple:githubactions; opsagent-type: generic.app }
+s3state: S3 Terraform State { opsagent-type: aws.s3 }
+
+user -> vpc.nginx: HTTP :80
+vpc.nginx -> vpc.app: proxy_pass :8000
+vpc.app -> vpc.db: SQL :5432
+github -> vpc.ec2: Ansible SSH deploy
+github -> s3state: terraform state

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Shopping Cart — GorurGari{% endblock %}
+{% block content %}
+<div class="cart-wrap">
+  <h2>🛒 Your Cart</h2>
+  {% if cart.items.all %}
+  <table class="cart-table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Name</th>
+        <th>Price</th>
+        <th>Qty</th>
+        <th>Subtotal</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in cart.items.all %}
+      <tr>
+        <td>
+          {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+          {% else %}
+            <img src="https://placehold.co/60x60/1f1f1f/e50914?text=IMG" alt="product">
+          {% endif %}
+        </td>
+        <td><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></td>
+        <td>${{ item.product.price }}</td>
+        <td>
+          <form method="post" action="{% url 'cart_update' item.pk %}">
+            {% csrf_token %}
+            <input class="qty-input" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99">
+            <button class="btn-sm btn-view" type="submit" style="margin-top:.3rem;">Update</button>
+          </form>
+        </td>
+        <td>${{ item.subtotal }}</td>
+        <td>
+          <a href="{% url 'cart_remove' item.pk %}" class="btn-sm btn-add">Remove</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="cart-summary">
+    <div class="cart-total">Total: <span>${{ cart.total }}</span></div>
+    {% if user.is_authenticated %}
+      <a href="{% url 'checkout' %}" class="btn-primary">Proceed to Checkout</a>
+    {% else %}
+      <a href="{% url 'login' %}?next={% url 'checkout' %}" class="btn-primary">Login to Checkout</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>Your cart is empty</h3>
+    <p>Add some products to get started.</p>
+    <br>
+    <a href="{% url 'product_list' %}" class="btn-primary">Shop Now</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

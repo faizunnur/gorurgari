@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — GorurGari{% endblock %}
+{% block content %}
+<div class="form-wrap" style="max-width:700px;">
+  <h2>🧾 Checkout</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+    <div>
+      <h3 style="margin-bottom:1rem;font-size:1.1rem;color:var(--muted);">Shipping Details</h3>
+      <form method="post" id="checkout-form">
+        {% csrf_token %}
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" required value="{{ user.get_full_name }}">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" required value="{{ user.email }}">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" name="phone" required placeholder="+1 555 000 0000">
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <textarea name="address" required rows="2" placeholder="Street address"></textarea>
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" name="city" required placeholder="City">
+        </div>
+        <button class="btn-primary" type="submit" style="width:100%;margin-top:.5rem;">Place Order</button>
+      </form>
+    </div>
+    <div>
+      <h3 style="margin-bottom:1rem;font-size:1.1rem;color:var(--muted);">Order Summary</h3>
+      <table class="cart-table" style="font-size:.88rem;">
+        <thead><tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr></thead>
+        <tbody>
+          {% for item in cart.items.all %}
+          <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>${{ item.subtotal }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="text-align:right;margin-top:1rem;font-size:1.2rem;font-weight:700;">
+        Total: <span style="color:var(--red)">${{ cart.total }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

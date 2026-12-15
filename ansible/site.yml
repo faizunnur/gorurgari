@@ -1,0 +1,257 @@
+---
+- name: Configure GorurGari e-commerce server
+  hosts: web
+  become: true
+  gather_facts: true
+
+  vars:
+    app_dir: /opt/gorurgari
+    app_user: gorurgari
+    db_name: gorurgari
+    db_user: gorurgari
+    python_version: python3.11
+
+  tasks:
+    # --- System packages ---
+    - name: Wait for apt lock
+      ansible.builtin.shell: while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 2; done
+      changed_when: false
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      retries: 5
+      delay: 10
+      register: apt_result
+      until: apt_result is succeeded
+
+    - name: Install system dependencies
+      ansible.builtin.apt:
+        name:
+          - python3.11
+          - python3.11-venv
+          - python3.11-dev
+          - python3-pip
+          - postgresql
+          - postgresql-contrib
+          - libpq-dev
+          - nginx
+          - git
+          - acl
+        state: present
+
+    # --- App user ---
+    - name: Create app user
+      ansible.builtin.user:
+        name: "{{ app_user }}"
+        system: true
+        shell: /bin/false
+        home: "{{ app_dir }}"
+        create_home: true
+
+    # --- PostgreSQL ---
+    - name: Ensure PostgreSQL is started
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+        enabled: true
+
+    - name: Create database user
+      become_user: postgres
+      community.general.postgresql_user:
+        name: "{{ db_user }}"
+        password: "{{ DB_PASSWORD }}"
+        role_attr_flags: CREATEDB
+        state: present
+      no_log: true
+
+    - name: Create database
+      become_user: postgres
+      community.general.postgresql_db:
+        name: "{{ db_name }}"
+        owner: "{{ db_user }}"
+        state: present
+
+    # --- App code ---
+    - name: Create app directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+
+    - name: Sync application code
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../"
+        dest: "{{ app_dir }}"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: preserve
+      notify: Restart gunicorn
+
+    # --- Python venv ---
+    - name: Create virtualenv and install dependencies
+      ansible.builtin.shell: |
+        {{ python_version }} -m venv {{ app_dir }}/.venv
+        {{ app_dir }}/.venv/bin/pip install --upgrade pip
+        {{ app_dir }}/.venv/bin/pip install -r {{ app_dir }}/requirements.txt
+      args:
+        creates: "{{ app_dir }}/.venv/bin/gunicorn"
+      become_user: "{{ app_user }}"
+
+    - name: Reinstall dependencies (always refresh)
+      ansible.builtin.shell: |
+        {{ app_dir }}/.venv/bin/pip install -r {{ app_dir }}/requirements.txt
+      become_user: "{{ app_user }}"
+      changed_when: false
+
+    # --- .env file ---
+    - name: Write .env file
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0600'
+        content: |
+          SECRET_KEY={{ APP_SECRET_KEY }}
+          DEBUG=False
+          ALLOWED_HOSTS=*
+          DATABASE_URL=postgresql://{{ db_user }}:{{ DB_PASSWORD }}@localhost:5432/{{ db_name }}
+      no_log: true
+      notify: Restart gunicorn
+
+    # --- Django setup ---
+    - name: Run Django migrations
+      ansible.builtin.shell: |
+        {{ app_dir }}/.venv/bin/python {{ app_dir }}/manage.py migrate --noinput
+      become_user: "{{ app_user }}"
+      environment:
+        SECRET_KEY: "{{ APP_SECRET_KEY }}"
+        DATABASE_URL: "postgresql://{{ db_user }}:{{ DB_PASSWORD }}@localhost:5432/{{ db_name }}"
+        DEBUG: "False"
+        ALLOWED_HOSTS: "*"
+      changed_when: true
+      no_log: true
+
+    - name: Collect static files
+      ansible.builtin.shell: |
+        {{ app_dir }}/.venv/bin/python {{ app_dir }}/manage.py collectstatic --noinput
+      become_user: "{{ app_user }}"
+      environment:
+        SECRET_KEY: "{{ APP_SECRET_KEY }}"
+        DATABASE_URL: "postgresql://{{ db_user }}:{{ DB_PASSWORD }}@localhost:5432/{{ db_name }}"
+        DEBUG: "False"
+        ALLOWED_HOSTS: "*"
+      changed_when: true
+      no_log: true
+
+    - name: Create media directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}/media"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+
+    # --- Systemd service ---
+    - name: Write gunicorn systemd unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/gorurgari.service
+        content: |
+          [Unit]
+          Description=GorurGari Gunicorn
+          After=network.target postgresql.service
+
+          [Service]
+          User={{ app_user }}
+          Group={{ app_user }}
+          WorkingDirectory={{ app_dir }}
+          EnvironmentFile={{ app_dir }}/.env
+          ExecStart={{ app_dir }}/.venv/bin/gunicorn \
+            --workers 3 \
+            --bind 127.0.0.1:8000 \
+            --access-logfile /var/log/gorurgari-access.log \
+            --error-logfile /var/log/gorurgari-error.log \
+            gorurgari_test.wsgi:application
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart gunicorn
+
+    - name: Enable and start gunicorn
+      ansible.builtin.systemd:
+        name: gorurgari
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    # --- Nginx ---
+    - name: Remove default nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload nginx
+
+    - name: Write nginx site config
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/gorurgari
+        content: |
+          server {
+              listen 80;
+              server_name _;
+              client_max_body_size 20M;
+
+              location /static/ {
+                  alias {{ app_dir }}/staticfiles/;
+                  expires 30d;
+              }
+
+              location /media/ {
+                  alias {{ app_dir }}/media/;
+                  expires 30d;
+              }
+
+              location / {
+                  proxy_pass http://127.0.0.1:8000;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+                  proxy_read_timeout 90;
+              }
+          }
+      notify: Reload nginx
+
+    - name: Enable nginx site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/gorurgari
+        dest: /etc/nginx/sites-enabled/gorurgari
+        state: link
+      notify: Reload nginx
+
+    - name: Ensure nginx is started
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Wait for app to be ready
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8000
+        timeout: 60
+
+  handlers:
+    - name: Restart gunicorn
+      ansible.builtin.systemd:
+        name: gorurgari
+        state: restarted
+        daemon_reload: true
+
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
