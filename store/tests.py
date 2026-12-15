@@ -1,4 +1,4 @@
-from django.test import TestCase, Client
+from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import User
 from .models import Category, Product
@@ -70,9 +70,9 @@ class AuthTest(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_register_creates_user(self):
-        response = self.client.post(reverse('register'), {
+        self.client.post(reverse('register'), {
             'username': 'testuser',
-            'password1': 'Str0ngPass!99',
-            'password2': 'Str0ngPass!99',
+            'password1': 'Str0ngPass99',
+            'password2': 'Str0ngPass99',
         })
         self.assertEqual(User.objects.filter(username='testuser').count(), 1)
