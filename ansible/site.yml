@@ -130,6 +130,7 @@
         DATABASE_URL: "postgresql://{{ db_user }}:{{ DB_PASSWORD }}@localhost:5432/{{ db_name }}"
         DEBUG: "False"
         ALLOWED_HOSTS: "*"
+        HOME: "{{ app_dir }}"
       changed_when: true
       no_log: true
 
@@ -142,6 +143,7 @@
         DATABASE_URL: "postgresql://{{ db_user }}:{{ DB_PASSWORD }}@localhost:5432/{{ db_name }}"
         DEBUG: "False"
         ALLOWED_HOSTS: "*"
+        HOME: "{{ app_dir }}"
       changed_when: true
       no_log: true
 
@@ -166,10 +168,12 @@
           User={{ app_user }}
           Group={{ app_user }}
           WorkingDirectory={{ app_dir }}
+          Environment=HOME={{ app_dir }}
           EnvironmentFile={{ app_dir }}/.env
           ExecStart={{ app_dir }}/.venv/bin/gunicorn \
             --workers 3 \
             --bind 127.0.0.1:8000 \
+            --worker-tmp-dir /dev/shm \
             --access-logfile /var/log/gorurgari-access.log \
             --error-logfile /var/log/gorurgari-error.log \
             gorurgari_test.wsgi:application
