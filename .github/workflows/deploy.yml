@@ -132,14 +132,14 @@ jobs:
 
         '
     - name: Run Ansible playbook
-      run: ansible-playbook -i ansible/inventory.ini ansible/site.yml
+      run: "ansible-playbook -i ansible/inventory.ini ansible/site.yml \\\n  -e \"\
+        DB_PASSWORD=${EXTRA_DB_PASSWORD}\" \\\n  -e \"APP_SECRET_KEY=${EXTRA_APP_SECRET_KEY}\"\
+        \ \\\n  -e \"db_name=gorurgari\" \\\n  -e \"db_user=gorurgari\" \\\n  -e \"\
+        PROJECT_NAME=${{ secrets.PROJECT_NAME }}\"\n"
       env:
         ANSIBLE_HOST_KEY_CHECKING: 'False'
-        APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
-        DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-        DB_NAME: gorurgari
-        DB_USER: gorurgari
-        PROJECT_NAME: ${{ secrets.PROJECT_NAME }}
+        EXTRA_DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        EXTRA_APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
   verify:
     runs-on: ubuntu-latest
     needs:
