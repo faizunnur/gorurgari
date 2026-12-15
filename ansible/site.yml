@@ -155,6 +155,18 @@
         group: "{{ app_user }}"
         mode: '0755'
 
+    # --- Gunicorn log files ---
+    - name: Create gunicorn log files with correct ownership
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: touch
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0644'
+      loop:
+        - /var/log/gorurgari-access.log
+        - /var/log/gorurgari-error.log
+
     # --- Systemd service ---
     - name: Write gunicorn systemd unit
       ansible.builtin.copy:
