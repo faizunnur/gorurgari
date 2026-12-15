@@ -90,10 +90,12 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: '3.11'
-    - name: Install Ansible
-      run: pip install ansible-core
-    - name: Install community.general collection
-      run: ansible-galaxy collection install community.general
+    - name: Install Ansible and collections
+      run: 'pip install ansible-core
+
+        ansible-galaxy collection install community.general community.postgresql
+
+        '
     - name: Write SSH key
       run: 'mkdir -p ~/.ssh
 
